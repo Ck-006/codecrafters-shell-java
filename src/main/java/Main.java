@@ -12,6 +12,7 @@ public class Main {
         StringBuilder currentToken = new StringBuilder();
         boolean inSingleQuote = false;
         boolean inDoubleQuote = false;
+        boolean inEscape = false;
         boolean inToken = false;
 
         for (int i = 0; i < input.length(); i++) {
@@ -31,8 +32,15 @@ public class Main {
                     currentToken.append(c);
                 }
                 inToken = true;
+            } else if (inEscape) {
+                currentToken.append(c);
+                inEscape = false;
+                inToken = true;
             } else {
-                if (c == '\'') {
+                if (c == '\\') {
+                    inEscape = true;
+                    inToken = true;
+                } else if (c == '\'') {
                     inSingleQuote = true;
                     inToken = true;
                 } else if (c == '"') {
