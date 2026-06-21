@@ -11,6 +11,7 @@ public class Main {
         List<String> tokens = new ArrayList<>();
         StringBuilder currentToken = new StringBuilder();
         boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
         boolean inToken = false;
 
         for (int i = 0; i < input.length(); i++) {
@@ -23,9 +24,19 @@ public class Main {
                     currentToken.append(c);
                 }
                 inToken = true;
+            } else if (inDoubleQuote) {
+                if (c == '"') {
+                    inDoubleQuote = false;
+                } else {
+                    currentToken.append(c);
+                }
+                inToken = true;
             } else {
                 if (c == '\'') {
                     inSingleQuote = true;
+                    inToken = true;
+                } else if (c == '"') {
+                    inDoubleQuote = true;
                     inToken = true;
                 } else if (c == ' ' || c == '\t') {
                     if (inToken) {
