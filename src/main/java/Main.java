@@ -103,12 +103,18 @@ public class Main {
             List<String> tokensList = parseInput(input);
             List<String> commandTokens = new ArrayList<>();
             String outFile = null;
+            String errFile = null;
 
             for (int i = 0; i < tokensList.size(); i++) {
                 String token = tokensList.get(i);
                 if (token.equals(">") || token.equals("1>")) {
                     if (i + 1 < tokensList.size()) {
                         outFile = tokensList.get(i + 1);
+                        i++;
+                    }
+                } else if (token.equals("2>")) {
+                    if (i + 1 < tokensList.size()) {
+                        errFile = tokensList.get(i + 1);
                         i++;
                     }
                 } else {
@@ -130,6 +136,15 @@ public class Main {
                     f.getParentFile().mkdirs();
                 }
                 out = new java.io.PrintStream(new java.io.FileOutputStream(f));
+            }
+
+            java.io.PrintStream err = System.err;
+            if (errFile != null) {
+                File f = new File(errFile);
+                if (f.getParentFile() != null) {
+                    f.getParentFile().mkdirs();
+                }
+                err = new java.io.PrintStream(new java.io.FileOutputStream(f));
             }
 
             if (command.equals("exit")) {
@@ -159,7 +174,7 @@ public class Main {
                     if (Files.isDirectory(p)) {
                         System.setProperty("user.dir", p.normalize().toAbsolutePath().toString());
                     } else {
-                        System.out.println("cd: " + targetDir + ": No such file or directory");
+                        err.println("cd: " + targetDir + ": No such file or directory");
                     }
                 }
             } else if (command.equals("type")) {
@@ -172,7 +187,7 @@ public class Main {
                         if (path != null) {
                             out.println(arg + " is " + path);
                         } else {
-                            System.out.println(arg + ": not found");
+                            err.println(arg + ": not found");
                         }
                     }
                 }
@@ -181,26 +196,33 @@ public class Main {
                 if (path != null) {
                     ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.directory(new File(System.getProperty("user.dir")));
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
                     if (outFile != null) {
                         pb.redirectOutput(new File(outFile));
                     } else {
                         pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
+                    if (errFile != null) {
+                        pb.redirectError(new File(errFile));
+                    } else {
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    }
                     try {
                         Process process = pb.start();
                         process.waitFor();
                     } catch (Exception e) {
-                        System.out.println(command + ": " + e.getMessage());
+                        err.println(command + ": " + e.getMessage());
                     }
                 } else {
-                    System.out.println(command + ": command not found");
+                    err.println(command + ": command not found");
                 }
             }
 
             if (out != System.out) {
                 out.close();
+            }
+            if (err != System.err) {
+                err.close();
             }
         }
     }
