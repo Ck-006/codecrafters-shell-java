@@ -1,6 +1,23 @@
 import java.util.Scanner;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class Main {
+
+    private static String getExecutablePath(String command) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            for (String dir : pathEnv.split(File.pathSeparator)) {
+                Path p = Path.of(dir, command);
+                if (Files.isRegularFile(p) && Files.isExecutable(p)) {
+                    return p.toString();
+                }
+            }
+        }
+        return null;
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
         while (true) {
@@ -38,25 +55,28 @@ public class Main {
                     if (arg.equals("echo") || arg.equals("exit") || arg.equals("type")) {
                         System.out.println(arg + " is a shell builtin");
                     } else {
-                        String pathEnv = System.getenv("PATH");
-                        boolean found = false;
-                        if (pathEnv != null) {
-                            for (String dir : pathEnv.split(java.io.File.pathSeparator)) {
-                                java.nio.file.Path p = java.nio.file.Path.of(dir, arg);
-                                if (java.nio.file.Files.isRegularFile(p) && java.nio.file.Files.isExecutable(p)) {
-                                    System.out.println(arg + " is " + p.toString());
-                                    found = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (!found) {
+                        String path = getExecutablePath(arg);
+                        if (path != null) {
+                            System.out.println(arg + " is " + path);
+                        } else {
                             System.out.println(arg + ": not found");
                         }
                     }
                 }
             } else {
-                System.out.println(input + ": command not found");
+                String path = getExecutablePath(command);
+                if (path != null) {
+                    ProcessBuilder pb = new ProcessBuilder(parts);
+                    pb.inheritIO();
+                    try {
+                        Process process = pb.start();
+                        process.waitFor();
+                    } catch (Exception e) {
+                        System.out.println(command + ": " + e.getMessage());
+                    }
+                } else {
+                    System.out.println(input + ": command not found");
+                }
             }
         }
     }
