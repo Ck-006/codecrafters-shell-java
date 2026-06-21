@@ -17,7 +17,6 @@ public class Main {
         }
     }
 
-    private static int jobCounter = 1;
     private static java.util.Map<Integer, Job> jobsMap = new java.util.HashMap<>();
 
     private static List<String> parseInput(String input) {
@@ -283,7 +282,14 @@ public class Main {
                     try {
                         Process process = pb.start();
                         if (background) {
-                            int jobId = jobCounter++;
+                            int jobId = 1;
+                            if (!jobsMap.isEmpty()) {
+                                int maxId = 0;
+                                for (Integer id : jobsMap.keySet()) {
+                                    if (id > maxId) maxId = id;
+                                }
+                                jobId = maxId + 1;
+                            }
                             jobsMap.put(jobId, new Job(jobId, process, input));
                             System.out.println("[" + jobId + "] " + process.pid());
                         } else {
