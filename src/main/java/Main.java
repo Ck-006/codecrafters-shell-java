@@ -270,7 +270,11 @@ public class Main {
                                 ProcessBuilder pb = new ProcessBuilder(ct);
                                 pb.directory(new File(System.getProperty("user.dir")));
                                 if (ef != null) {
-                                    pb.redirectError(ae ? ProcessBuilder.Redirect.appendTo(new File(ef)) : new File(ef));
+                                    if (ae) {
+                                        pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(ef)));
+                                    } else {
+                                        pb.redirectError(new File(ef));
+                                    }
                                 } else {
                                     pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                                 }
