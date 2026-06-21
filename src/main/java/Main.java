@@ -105,6 +105,7 @@ public class Main {
             String outFile = null;
             String errFile = null;
             boolean appendOut = false;
+            boolean appendErr = false;
 
             for (int i = 0; i < tokensList.size(); i++) {
                 String token = tokensList.get(i);
@@ -123,6 +124,13 @@ public class Main {
                 } else if (token.equals("2>")) {
                     if (i + 1 < tokensList.size()) {
                         errFile = tokensList.get(i + 1);
+                        appendErr = false;
+                        i++;
+                    }
+                } else if (token.equals("2>>")) {
+                    if (i + 1 < tokensList.size()) {
+                        errFile = tokensList.get(i + 1);
+                        appendErr = true;
                         i++;
                     }
                 } else {
@@ -152,7 +160,7 @@ public class Main {
                 if (f.getParentFile() != null) {
                     f.getParentFile().mkdirs();
                 }
-                err = new java.io.PrintStream(new java.io.FileOutputStream(f));
+                err = new java.io.PrintStream(new java.io.FileOutputStream(f, appendErr));
             }
 
             if (command.equals("exit")) {
@@ -215,7 +223,11 @@ public class Main {
                         pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                     }
                     if (errFile != null) {
-                        pb.redirectError(new File(errFile));
+                        if (appendErr) {
+                            pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errFile)));
+                        } else {
+                            pb.redirectError(new File(errFile));
+                        }
                     } else {
                         pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                     }
