@@ -49,10 +49,12 @@ public class Main {
                 } else {
                     System.out.println();
                 }
+            } else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("type")) {
                 if (parts.length > 1) {
                     String arg = parts[1];
-                    if (arg.equals("echo") || arg.equals("exit") || arg.equals("type")) {
+                    if (arg.equals("echo") || arg.equals("exit") || arg.equals("type") || arg.equals("pwd")) {
                         System.out.println(arg + " is a shell builtin");
                     } else {
                         String path = getExecutablePath(arg);
