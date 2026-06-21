@@ -101,11 +101,36 @@ public class Main {
             }
 
             List<String> tokensList = parseInput(input);
-            if (tokensList.isEmpty()) {
+            List<String> commandTokens = new ArrayList<>();
+            String outFile = null;
+
+            for (int i = 0; i < tokensList.size(); i++) {
+                String token = tokensList.get(i);
+                if (token.equals(">") || token.equals("1>")) {
+                    if (i + 1 < tokensList.size()) {
+                        outFile = tokensList.get(i + 1);
+                        i++;
+                    }
+                } else {
+                    commandTokens.add(token);
+                }
+            }
+
+            if (commandTokens.isEmpty()) {
                 continue;
             }
-            String[] parts = tokensList.toArray(new String[0]);
+
+            String[] parts = commandTokens.toArray(new String[0]);
             String command = parts[0];
+
+            java.io.PrintStream out = System.out;
+            if (outFile != null) {
+                File f = new File(outFile);
+                if (f.getParentFile() != null) {
+                    f.getParentFile().mkdirs();
+                }
+                out = new java.io.PrintStream(new java.io.FileOutputStream(f));
+            }
 
             if (command.equals("exit")) {
                 int status = 0;
@@ -118,9 +143,9 @@ public class Main {
                 }
                 System.exit(status);
             } else if (command.equals("echo")) {
-                System.out.println(String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length)));
+                out.println(String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length)));
             } else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
                 if (parts.length > 1) {
                     String targetDir = parts[1];
@@ -141,11 +166,11 @@ public class Main {
                 if (parts.length > 1) {
                     String arg = parts[1];
                     if (arg.equals("echo") || arg.equals("exit") || arg.equals("type") || arg.equals("pwd") || arg.equals("cd")) {
-                        System.out.println(arg + " is a shell builtin");
+                        out.println(arg + " is a shell builtin");
                     } else {
                         String path = getExecutablePath(arg);
                         if (path != null) {
-                            System.out.println(arg + " is " + path);
+                            out.println(arg + " is " + path);
                         } else {
                             System.out.println(arg + ": not found");
                         }
@@ -156,7 +181,13 @@ public class Main {
                 if (path != null) {
                     ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.directory(new File(System.getProperty("user.dir")));
-                    pb.inheritIO();
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                    pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                    if (outFile != null) {
+                        pb.redirectOutput(new File(outFile));
+                    } else {
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    }
                     try {
                         Process process = pb.start();
                         process.waitFor();
@@ -166,6 +197,10 @@ public class Main {
                 } else {
                     System.out.println(command + ": command not found");
                 }
+            }
+
+            if (out != System.out) {
+                out.close();
             }
         }
     }
