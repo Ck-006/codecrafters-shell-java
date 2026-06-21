@@ -101,9 +101,37 @@ public class Main {
         return null;
     }
 
+    private static void reapJobs(java.io.PrintStream out, boolean printAlive) {
+        List<Job> allJobs = new ArrayList<>(jobsMap.values());
+        allJobs.sort((a, b) -> Integer.compare(a.id, b.id));
+        int n = allJobs.size();
+        for (int j = 0; j < n; j++) {
+            Job job = allJobs.get(j);
+            char marker = ' ';
+            if (j == n - 1) {
+                marker = '+';
+            } else if (j == n - 2) {
+                marker = '-';
+            }
+            if (job.process.isAlive()) {
+                if (printAlive) {
+                    out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
+                }
+            } else {
+                String doneCmd = job.command;
+                if (doneCmd.endsWith("&")) {
+                    doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
+                }
+                out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
+                jobsMap.remove(job.id);
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Scanner scanner = new Scanner(System.in);
         while (true) {
+            reapJobs(System.out, false);
             System.out.print("$ ");
             if (!scanner.hasNextLine()) {
                 break;
@@ -227,28 +255,7 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                List<Job> allJobs = new ArrayList<>(jobsMap.values());
-                allJobs.sort((a, b) -> Integer.compare(a.id, b.id));
-                int n = allJobs.size();
-                for (int j = 0; j < n; j++) {
-                    Job job = allJobs.get(j);
-                    char marker = ' ';
-                    if (j == n - 1) {
-                        marker = '+';
-                    } else if (j == n - 2) {
-                        marker = '-';
-                    }
-                    if (job.process.isAlive()) {
-                        out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
-                    } else {
-                        String doneCmd = job.command;
-                        if (doneCmd.endsWith("&")) {
-                            doneCmd = doneCmd.substring(0, doneCmd.length() - 1).trim();
-                        }
-                        out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Done", doneCmd);
-                        jobsMap.remove(job.id);
-                    }
-                }
+                reapJobs(out, true);
             } else {
                 String path = getExecutablePath(command);
                 if (path != null) {
