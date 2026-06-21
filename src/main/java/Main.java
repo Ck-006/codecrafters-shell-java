@@ -141,6 +141,92 @@ public class Main {
             }
 
             List<String> tokensList = parseInput(input);
+            boolean background = false;
+            if (!tokensList.isEmpty() && tokensList.get(tokensList.size() - 1).equals("&")) {
+                background = true;
+                tokensList.remove(tokensList.size() - 1);
+            }
+
+            List<List<String>> pipelineTokens = new ArrayList<>();
+            List<String> currentCmdTokens = new ArrayList<>();
+            for (String t : tokensList) {
+                if (t.equals("|")) {
+                    pipelineTokens.add(currentCmdTokens);
+                    currentCmdTokens = new ArrayList<>();
+                } else {
+                    currentCmdTokens.add(t);
+                }
+            }
+            pipelineTokens.add(currentCmdTokens);
+
+            if (pipelineTokens.size() > 1) {
+                List<ProcessBuilder> builders = new ArrayList<>();
+                boolean valid = true;
+                for (List<String> rawTokens : pipelineTokens) {
+                    List<String> cmdTokens = new ArrayList<>();
+                    String errFile = null;
+                    boolean appendErr = false;
+                    for (int i = 0; i < rawTokens.size(); i++) {
+                        String token = rawTokens.get(i);
+                        if (token.equals("2>")) {
+                            if (i + 1 < rawTokens.size()) { errFile = rawTokens.get(i + 1); appendErr = false; i++; }
+                        } else if (token.equals("2>>")) {
+                            if (i + 1 < rawTokens.size()) { errFile = rawTokens.get(i + 1); appendErr = true; i++; }
+                        } else {
+                            cmdTokens.add(token);
+                        }
+                    }
+                    if (cmdTokens.isEmpty()) {
+                        valid = false;
+                        break;
+                    }
+                    String command = cmdTokens.get(0);
+                    String path = getExecutablePath(command);
+                    if (path != null) {
+                        ProcessBuilder pb = new ProcessBuilder(cmdTokens);
+                        pb.directory(new File(System.getProperty("user.dir")));
+                        if (errFile != null) {
+                            pb.redirectError(appendErr ? ProcessBuilder.Redirect.appendTo(new File(errFile)) : new File(errFile));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        builders.add(pb);
+                    } else {
+                        System.err.println(command + ": command not found");
+                        valid = false;
+                        break;
+                    }
+                }
+
+                if (valid) {
+                    try {
+                        builders.get(0).redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        builders.get(builders.size() - 1).redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        List<Process> processes = ProcessBuilder.startPipeline(builders);
+                        Process lastProcess = processes.get(processes.size() - 1);
+                        if (background) {
+                            int jobId = 1;
+                            if (!jobsMap.isEmpty()) {
+                                int maxId = 0;
+                                for (Integer id : jobsMap.keySet()) {
+                                    if (id > maxId) maxId = id;
+                                }
+                                jobId = maxId + 1;
+                            }
+                            jobsMap.put(jobId, new Job(jobId, lastProcess, input));
+                            System.out.println("[" + jobId + "] " + lastProcess.pid());
+                        } else {
+                            for (Process p : processes) {
+                                p.waitFor();
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.err.println("Pipeline error: " + e.getMessage());
+                    }
+                }
+                continue;
+            }
+
             List<String> commandTokens = new ArrayList<>();
             String outFile = null;
             String errFile = null;
@@ -176,12 +262,6 @@ public class Main {
                 } else {
                     commandTokens.add(token);
                 }
-            }
-
-            boolean background = false;
-            if (!commandTokens.isEmpty() && commandTokens.get(commandTokens.size() - 1).equals("&")) {
-                background = true;
-                commandTokens.remove(commandTokens.size() - 1);
             }
 
             if (commandTokens.isEmpty()) {
