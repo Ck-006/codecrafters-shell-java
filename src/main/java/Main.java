@@ -55,8 +55,11 @@ public class Main {
                 if (parts.length > 1) {
                     String targetDir = parts[1];
                     Path p = Path.of(targetDir);
+                    if (!p.isAbsolute()) {
+                        p = Path.of(System.getProperty("user.dir"), targetDir);
+                    }
                     if (Files.isDirectory(p)) {
-                        System.setProperty("user.dir", p.toAbsolutePath().normalize().toString());
+                        System.setProperty("user.dir", p.normalize().toAbsolutePath().toString());
                     } else {
                         System.out.println("cd: " + targetDir + ": No such file or directory");
                     }
