@@ -8,9 +8,24 @@ public class Main {
             if (!scanner.hasNextLine()) {
                 break;
             }
-            String input = scanner.nextLine();
-            if (input.equals("exit 0")) {
-                System.exit(0);
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                continue;
+            }
+
+            String[] parts = input.split(" ");
+            String command = parts[0];
+
+            if (command.equals("exit")) {
+                int status = 0;
+                if (parts.length > 1) {
+                    try {
+                        status = Integer.parseInt(parts[1]);
+                    } catch (NumberFormatException e) {
+                        // ignore
+                    }
+                }
+                System.exit(status);
             } else {
                 System.out.println(input + ": command not found");
             }
