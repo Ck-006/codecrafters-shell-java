@@ -154,6 +154,7 @@ public class Main {
             } else {
                 String path = getExecutablePath(command);
                 if (path != null) {
+                    parts[0] = path;
                     ProcessBuilder pb = new ProcessBuilder(parts);
                     pb.directory(new File(System.getProperty("user.dir")));
                     pb.inheritIO();
