@@ -227,10 +227,23 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
+                List<Job> activeJobs = new ArrayList<>();
                 for (Job job : jobsMap.values()) {
                     if (job.process.isAlive()) {
-                        out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                        activeJobs.add(job);
                     }
+                }
+                activeJobs.sort((a, b) -> Integer.compare(a.id, b.id));
+                int n = activeJobs.size();
+                for (int j = 0; j < n; j++) {
+                    Job job = activeJobs.get(j);
+                    char marker = ' ';
+                    if (j == n - 1) {
+                        marker = '+';
+                    } else if (j == n - 2) {
+                        marker = '-';
+                    }
+                    out.printf("[%d]%c  %-24s%s\n", job.id, marker, "Running", job.command);
                 }
             } else {
                 String path = getExecutablePath(command);
