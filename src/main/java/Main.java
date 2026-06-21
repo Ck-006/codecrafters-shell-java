@@ -138,6 +138,12 @@ public class Main {
                 }
             }
 
+            boolean background = false;
+            if (!commandTokens.isEmpty() && commandTokens.get(commandTokens.size() - 1).equals("&")) {
+                background = true;
+                commandTokens.remove(commandTokens.size() - 1);
+            }
+
             if (commandTokens.isEmpty()) {
                 continue;
             }
@@ -235,7 +241,13 @@ public class Main {
                     }
                     try {
                         Process process = pb.start();
-                        process.waitFor();
+                        if (background) {
+                            int jobId = jobCounter++;
+                            jobsMap.put(jobId, process);
+                            System.out.println("[" + jobId + "] " + process.pid());
+                        } else {
+                            process.waitFor();
+                        }
                     } catch (Exception e) {
                         err.println(command + ": " + e.getMessage());
                     }
