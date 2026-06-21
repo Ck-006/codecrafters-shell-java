@@ -6,6 +6,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Main {
+    private static int jobCounter = 1;
+    private static java.util.Map<Integer, Process> jobsMap = new java.util.HashMap<>();
 
     private static List<String> parseInput(String input) {
         List<String> tokens = new ArrayList<>();
