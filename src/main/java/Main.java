@@ -38,7 +38,21 @@ public class Main {
                     if (arg.equals("echo") || arg.equals("exit") || arg.equals("type")) {
                         System.out.println(arg + " is a shell builtin");
                     } else {
-                        System.out.println(arg + ": not found");
+                        String pathEnv = System.getenv("PATH");
+                        boolean found = false;
+                        if (pathEnv != null) {
+                            for (String dir : pathEnv.split(java.io.File.pathSeparator)) {
+                                java.nio.file.Path p = java.nio.file.Path.of(dir, arg);
+                                if (java.nio.file.Files.isRegularFile(p) && java.nio.file.Files.isExecutable(p)) {
+                                    System.out.println(arg + " is " + p.toString());
+                                    found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (!found) {
+                            System.out.println(arg + ": not found");
+                        }
                     }
                 }
             } else {
