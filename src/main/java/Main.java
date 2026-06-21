@@ -186,7 +186,11 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(cmdTokens);
                         pb.directory(new File(System.getProperty("user.dir")));
                         if (errFile != null) {
-                            pb.redirectError(appendErr ? ProcessBuilder.Redirect.appendTo(new File(errFile)) : new File(errFile));
+                            if (appendErr) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(errFile)));
+                            } else {
+                                pb.redirectError(new File(errFile));
+                            }
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
