@@ -54,6 +54,9 @@ public class Main {
             } else if (command.equals("cd")) {
                 if (parts.length > 1) {
                     String targetDir = parts[1];
+                    if (targetDir.startsWith("~")) {
+                        targetDir = targetDir.replaceFirst("~", System.getenv("HOME"));
+                    }
                     Path p = Path.of(targetDir);
                     if (!p.isAbsolute()) {
                         p = Path.of(System.getProperty("user.dir"), targetDir);
