@@ -1,9 +1,51 @@
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Main {
+
+    private static List<String> parseInput(String input) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder currentToken = new StringBuilder();
+        boolean inSingleQuote = false;
+        boolean inToken = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (inSingleQuote) {
+                if (c == '\'') {
+                    inSingleQuote = false;
+                } else {
+                    currentToken.append(c);
+                }
+                inToken = true;
+            } else {
+                if (c == '\'') {
+                    inSingleQuote = true;
+                    inToken = true;
+                } else if (c == ' ' || c == '\t') {
+                    if (inToken) {
+                        tokens.add(currentToken.toString());
+                        currentToken.setLength(0);
+                        inToken = false;
+                    }
+                } else {
+                    currentToken.append(c);
+                    inToken = true;
+                }
+            }
+        }
+
+        if (inToken) {
+            tokens.add(currentToken.toString());
+        }
+
+        return tokens;
+    }
 
     private static String getExecutablePath(String command) {
         String pathEnv = System.getenv("PATH");
@@ -30,7 +72,11 @@ public class Main {
                 continue;
             }
 
-            String[] parts = input.split(" ");
+            List<String> tokensList = parseInput(input);
+            if (tokensList.isEmpty()) {
+                continue;
+            }
+            String[] parts = tokensList.toArray(new String[0]);
             String command = parts[0];
 
             if (command.equals("exit")) {
@@ -44,11 +90,7 @@ public class Main {
                 }
                 System.exit(status);
             } else if (command.equals("echo")) {
-                if (input.length() > 4) {
-                    System.out.println(input.substring(5));
-                } else {
-                    System.out.println();
-                }
+                System.out.println(String.join(" ", java.util.Arrays.copyOfRange(parts, 1, parts.length)));
             } else if (command.equals("pwd")) {
                 System.out.println(System.getProperty("user.dir"));
             } else if (command.equals("cd")) {
@@ -94,7 +136,7 @@ public class Main {
                         System.out.println(command + ": " + e.getMessage());
                     }
                 } else {
-                    System.out.println(input + ": command not found");
+                    System.out.println(command + ": command not found");
                 }
             }
         }
