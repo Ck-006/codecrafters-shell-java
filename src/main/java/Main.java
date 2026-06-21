@@ -6,8 +6,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Main {
+    static class Job {
+        int id;
+        Process process;
+        String command;
+        public Job(int id, Process process, String command) {
+            this.id = id;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     private static int jobCounter = 1;
-    private static java.util.Map<Integer, Process> jobsMap = new java.util.HashMap<>();
+    private static java.util.Map<Integer, Job> jobsMap = new java.util.HashMap<>();
 
     private static List<String> parseInput(String input) {
         List<String> tokens = new ArrayList<>();
@@ -216,7 +227,11 @@ public class Main {
                     }
                 }
             } else if (command.equals("jobs")) {
-                // Empty implementation for now
+                for (Job job : jobsMap.values()) {
+                    if (job.process.isAlive()) {
+                        out.printf("[%d]+  %-24s%s\n", job.id, "Running", job.command);
+                    }
+                }
             } else {
                 String path = getExecutablePath(command);
                 if (path != null) {
@@ -245,7 +260,7 @@ public class Main {
                         Process process = pb.start();
                         if (background) {
                             int jobId = jobCounter++;
-                            jobsMap.put(jobId, process);
+                            jobsMap.put(jobId, new Job(jobId, process, input));
                             System.out.println("[" + jobId + "] " + process.pid());
                         } else {
                             process.waitFor();
