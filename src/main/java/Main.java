@@ -196,7 +196,7 @@ public class Main {
             } else if (command.equals("type")) {
                 if (parts.length > 1) {
                     String arg = parts[1];
-                    if (arg.equals("echo") || arg.equals("exit") || arg.equals("type") || arg.equals("pwd") || arg.equals("cd")) {
+                    if (arg.equals("echo") || arg.equals("exit") || arg.equals("type") || arg.equals("pwd") || arg.equals("cd") || arg.equals("jobs")) {
                         out.println(arg + " is a shell builtin");
                     } else {
                         String path = getExecutablePath(arg);
@@ -207,6 +207,8 @@ public class Main {
                         }
                     }
                 }
+            } else if (command.equals("jobs")) {
+                // Empty implementation for now
             } else {
                 String path = getExecutablePath(command);
                 if (path != null) {
